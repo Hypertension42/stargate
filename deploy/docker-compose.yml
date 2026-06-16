@@ -1,0 +1,234 @@
+# =============================================================================
+# Stargate — 统一 Docker Compose 配置
+# =============================================================================
+# Sub2API (中转网关) + Dujiao-Next (分佣发卡) + Nginx (反代入口)
+# =============================================================================
+# 快速启动:
+#   1. cp .env.example .env && 编辑 .env
+#   2. docker compose up -d
+#   3. 访问 https://api.your-domain.com (中转站) / https://shop.your-domain.com (商店)
+# =============================================================================
+
+services:
+
+  # ===========================================================================
+  # Nginx 反向代理 (所有流量入口)
+  # ===========================================================================
+  nginx:
+    image: nginx:alpine
+    container_name: stargate-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/sites-enabled:/etc/nginx/sites-enabled:ro
+      - nginx_logs:/var/log/nginx
+      # SSL 证书目录（使用 acme.sh 或 certbot 签发后挂载）
+      # - ./ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - sub2api
+      - dujiao-api
+    networks:
+      - stargate-network
+    healthcheck:
+      test: ["CMD", "nginx", "-t"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # ===========================================================================
+  # Sub2API — AI 中转网关
+  # ===========================================================================
+  sub2api:
+    image: weishaw/sub2api:latest
+    container_name: stargate-api
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    ulimits:
+      nofile:
+        soft: 100000
+        hard: 100000
+    volumes:
+      - sub2api_data:/app/data
+      - sub2api_logs:/app/data/logs
+    environment:
+      # --- 自动初始化 ---
+      - AUTO_SETUP=true
+
+      # --- 服务器配置 ---
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8080
+      - SERVER_MODE=release
+      - RUN_MODE=standard
+      - TZ=${TZ:-Asia/Shanghai}
+
+      # --- 数据库 (PostgreSQL) ---
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=${POSTGRES_USER:-sub2api}
+      - DATABASE_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      - DATABASE_DBNAME=${POSTGRES_DB:-sub2api}
+      - DATABASE_SSLMODE=disable
+
+      # --- Redis ---
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - REDIS_DB=${REDIS_DB:-0}
+
+      # --- 管理员 ---
+      - ADMIN_EMAIL=${ADMIN_EMAIL:-admin@stargate.local}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
+
+      # --- JWT ---
+      - JWT_SECRET=${JWT_SECRET:-}
+      - JWT_EXPIRE_HOUR=${JWT_EXPIRE_HOUR:-24}
+
+      # --- 推广返利 ---
+      - AFFILIATE_ENABLED=true
+
+      # --- TOTP 2FA ---
+      - TOTP_ENCRYPTION_KEY=${TOTP_ENCRYPTION_KEY:-}
+
+      # --- 安全 (内网部署允许 HTTP) ---
+      - SECURITY_URL_ALLOWLIST_ENABLED=false
+      - SECURITY_URL_ALLOWLIST_ALLOW_INSECURE_HTTP=true
+      - SECURITY_URL_ALLOWLIST_ALLOW_PRIVATE_HOSTS=true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - stargate-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ===========================================================================
+  # Dujiao-Next — 分佣发卡 API
+  # ===========================================================================
+  dujiao-api:
+    build:
+      context: ../shop/api
+      dockerfile: Dockerfile
+    # 也可以直接用预构建镜像（如果有）:
+    # image: dujiao-next/dujiao-next:latest
+    container_name: stargate-shop-api
+    restart: unless-stopped
+    volumes:
+      - dujiao_data:/app/db
+      - dujiao_uploads:/app/uploads
+      - dujiao_logs:/app/logs
+      - ./dujiao-config.yml:/app/config.yml:ro
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - stargate-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-T", "5", "-O", "/dev/null", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  # ===========================================================================
+  # PostgreSQL (Sub2API 专用)
+  # ===========================================================================
+  postgres:
+    image: postgres:18-alpine
+    container_name: stargate-postgres
+    restart: unless-stopped
+    ulimits:
+      nofile:
+        soft: 100000
+        hard: 100000
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - PGDATA=/var/lib/postgresql/data
+      - POSTGRES_USER=${POSTGRES_USER:-sub2api}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      - POSTGRES_DB=${POSTGRES_DB:-sub2api}
+      - TZ=${TZ:-Asia/Shanghai}
+    networks:
+      - stargate-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sub2api} -d ${POSTGRES_DB:-sub2api}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # ===========================================================================
+  # Redis (两个服务共享)
+  # ===========================================================================
+  redis:
+    image: redis:8-alpine
+    container_name: stargate-redis
+    restart: unless-stopped
+    # 本地开发: 暴露 6379 给宿主机裸进程 (dujiao-api) 连接
+    # 生产环境若 dujiao-api 也跑容器, 可移除此 ports 映射, 改用内网名 redis:6379
+    ports:
+      - "6379:6379"
+    ulimits:
+      nofile:
+        soft: 100000
+        hard: 100000
+    volumes:
+      - redis_data:/data
+    command: >
+      sh -c '
+        redis-server
+        --save 60 1
+        --appendonly yes
+        --appendfsync everysec
+        ${REDIS_PASSWORD:+--requirepass "$REDIS_PASSWORD"}'
+    environment:
+      - TZ=${TZ:-Asia/Shanghai}
+      - REDISCLI_AUTH=${REDIS_PASSWORD:-}
+    networks:
+      - stargate-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+# =============================================================================
+# Volumes (数据持久化)
+# =============================================================================
+volumes:
+  sub2api_data:
+    driver: local
+  sub2api_logs:
+    driver: local
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  dujiao_data:
+    driver: local
+  dujiao_uploads:
+    driver: local
+  dujiao_logs:
+    driver: local
+  nginx_logs:
+    driver: local
+
+# =============================================================================
+# Networks
+# =============================================================================
+networks:
+  stargate-network:
+    driver: bridge
