@@ -12,6 +12,8 @@ shop/*/.git/
 
 # 编译产物 (二进制不入库, 用 Dockerfile 构建或 release 下载)
 shop/api/dujiao-api
+shop/api/dujiao-api.*
+shop/api/dujiao-api-*
 *.exe
 
 # 运行时输出

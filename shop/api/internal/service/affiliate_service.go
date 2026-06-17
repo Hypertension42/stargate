@@ -324,7 +324,14 @@ func (s *AffiliateService) HandleOrderPaid(orderID uint) error {
 	if err != nil {
 		return err
 	}
-	if !setting.Enabled || setting.CommissionRate <= 0 {
+	if !setting.Enabled {
+		return nil
+	}
+	if setting.TieredEnabled {
+		if len(setting.CommissionTiers) == 0 {
+			return nil
+		}
+	} else if setting.CommissionRate <= 0 {
 		return nil
 	}
 
@@ -365,7 +372,14 @@ func (s *AffiliateService) HandleOrderPaid(orderID uint) error {
 	if baseAmount.LessThanOrEqual(decimal.Zero) {
 		return nil
 	}
-	rate := decimal.NewFromFloat(setting.CommissionRate).Round(2)
+	// 阶梯分佣: 用"本单之前的历史累计业绩"判定适用档位, 比例随佣金快照锁定。
+	cumulative, err := s.repo.SumBaseAmountByProfile(profile.ID, order.ID)
+	if err != nil {
+		return err
+	}
+	cumulativeFloat, _ := cumulative.Float64()
+	resolvedRate := setting.ResolveRate(cumulativeFloat)
+	rate := decimal.NewFromFloat(resolvedRate).Round(2)
 	commissionAmount := baseAmount.Mul(rate).Div(decimal.NewFromInt(100)).Round(2)
 	if commissionAmount.LessThanOrEqual(decimal.Zero) {
 		return nil

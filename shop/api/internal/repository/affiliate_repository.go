@@ -40,6 +40,7 @@ type AffiliateRepository interface {
 	MarkPendingCommissionsAvailable(before, now time.Time) (int64, error)
 	CountValidOrdersByProfile(profileID uint) (int64, error)
 	SumCommissionByProfile(profileID uint, statuses []string, unboundOnly bool) (decimal.Decimal, error)
+	SumBaseAmountByProfile(profileID uint, excludeOrderID uint) (decimal.Decimal, error)
 	ListAvailableCommissionsForUpdate(profileID uint) ([]models.AffiliateCommission, error)
 	BatchUpdateCommissions(ids []uint, updates map[string]interface{}) error
 
@@ -419,6 +420,28 @@ func (r *GormAffiliateRepository) SumCommissionByProfile(profileID uint, statuse
 		Total decimal.Decimal `gorm:"column:total"`
 	}
 	if err := query.Select("COALESCE(SUM(commission_amount), 0) AS total").Scan(&row).Error; err != nil {
+		return decimal.Zero, err
+	}
+	return row.Total.Round(2), nil
+}
+
+// SumBaseAmountByProfile 汇总分销员历史累计分佣基数(用于阶梯档位判定)
+// 口径: 该分销员名下所有"非拒绝"佣金记录的 base_amount 之和;
+// excludeOrderID > 0 时排除该订单(实现"本单之前的历史累计")。
+func (r *GormAffiliateRepository) SumBaseAmountByProfile(profileID uint, excludeOrderID uint) (decimal.Decimal, error) {
+	if profileID == 0 {
+		return decimal.Zero, nil
+	}
+	query := r.db.Model(&models.AffiliateCommission{}).
+		Where("affiliate_profile_id = ? AND status <> ?", profileID, constants.AffiliateCommissionStatusRejected)
+	if excludeOrderID > 0 {
+		query = query.Where("order_id <> ?", excludeOrderID)
+	}
+
+	var row struct {
+		Total decimal.Decimal `gorm:"column:total"`
+	}
+	if err := query.Select("COALESCE(SUM(base_amount), 0) AS total").Scan(&row).Error; err != nil {
 		return decimal.Zero, err
 	}
 	return row.Total.Round(2), nil
