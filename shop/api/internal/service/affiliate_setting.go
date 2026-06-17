@@ -229,11 +229,27 @@ func affiliateSettingFromJSON(raw models.JSON, fallback AffiliateSetting) Affili
 }
 
 // parseAffiliateTiers 从 settings JSON 中解析阶梯列表
+// 兼容多种来源类型: JSON 反序列化得到 []interface{}, 内部 ToMap 得到 []map[string]interface{}
 func parseAffiliateTiers(raw interface{}) []AffiliateCommissionTier {
-	items, ok := raw.([]interface{})
-	if !ok {
+	// 统一成 []interface{} 再逐项解析
+	var items []interface{}
+	switch v := raw.(type) {
+	case []interface{}:
+		items = v
+	case []map[string]interface{}:
+		items = make([]interface{}, 0, len(v))
+		for _, m := range v {
+			items = append(items, m)
+		}
+	case []AffiliateCommissionTier:
+		// 已是目标类型, 直接返回副本
+		result := make([]AffiliateCommissionTier, len(v))
+		copy(result, v)
+		return result
+	default:
 		return []AffiliateCommissionTier{}
 	}
+
 	result := make([]AffiliateCommissionTier, 0, len(items))
 	for _, item := range items {
 		obj, ok := item.(map[string]interface{})

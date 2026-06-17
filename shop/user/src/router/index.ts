@@ -253,6 +253,11 @@ const router = createRouter({
             component: () => import('../views/About.vue'),
         },
         {
+            path: '/leaderboard',
+            name: 'leaderboard',
+            component: () => import('../views/Leaderboard.vue'),
+        },
+        {
             path: '/terms',
             name: 'terms',
             component: () => import('../views/Legal.vue'),

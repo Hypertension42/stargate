@@ -174,3 +174,24 @@ func TestAffiliateTieredValidation(t *testing.T) {
 		t.Fatalf("expected error when tier missing zero-base start")
 	}
 }
+
+// TestAffiliateTierMapRoundTrip 防回归: 存储归一化(经 []map[string]interface{})不应丢失阶梯
+// 复现并锁定 normalizeAffiliateSettingMap → parseAffiliateTiers 的类型断言 bug
+func TestAffiliateTierMapRoundTrip(t *testing.T) {
+	original := NormalizeAffiliateSetting(AffiliateSetting{
+		Enabled:         true,
+		TieredEnabled:   true,
+		CommissionTiers: AffiliateDefaultTiers(),
+	})
+	// 模拟 Update 存储链路: ToMap → normalizeAffiliateSettingMap → fromJSON
+	stored := AffiliateSettingToMap(original)
+	normalized := normalizeAffiliateSettingMap(stored)
+
+	tiers := parseAffiliateTiers(normalized["commission_tiers"])
+	if len(tiers) != 3 {
+		t.Fatalf("round-trip lost tiers: expected 3, got %d", len(tiers))
+	}
+	if tiers[0].RatePercent != 30 || tiers[1].RatePercent != 35 || tiers[2].RatePercent != 40 {
+		t.Fatalf("round-trip tier rates wrong: %+v", tiers)
+	}
+}
