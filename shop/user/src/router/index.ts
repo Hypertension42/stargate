@@ -258,6 +258,11 @@ const router = createRouter({
             component: () => import('../views/Leaderboard.vue'),
         },
         {
+            path: '/member-benefits',
+            name: 'member-benefits',
+            component: () => import('../views/MemberBenefits.vue'),
+        },
+        {
             path: '/terms',
             name: 'terms',
             component: () => import('../views/Legal.vue'),

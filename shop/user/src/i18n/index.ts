@@ -54,6 +54,8 @@ const messages = {
             blog: '博客',
             notice: '公告',
             about: '关于',
+            leaderboard: '封神榜',
+            memberBenefits: '会员特权',
         },
         breadcrumb: {
             label: '面包屑导航',
@@ -1168,6 +1170,8 @@ const messages = {
             blog: '部落格',
             notice: '公告',
             about: '關於',
+            leaderboard: '封神榜',
+            memberBenefits: '會員特權',
         },
         breadcrumb: {
             label: '麵包屑導航',
@@ -2282,6 +2286,8 @@ const messages = {
             blog: 'Blog',
             notice: 'Notice',
             about: 'About',
+            leaderboard: 'Leaderboard',
+            memberBenefits: 'Membership',
         },
         breadcrumb: {
             label: 'Breadcrumb',
