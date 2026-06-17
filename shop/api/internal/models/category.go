@@ -20,13 +20,23 @@ func (j JSON) Value() (driver.Value, error) {
 }
 
 // Scan 实现 sql.Scanner 接口
+// 兼容两种驱动返回: PostgreSQL/MySQL 返回 []byte, SQLite 返回 string
 func (j *JSON) Scan(value interface{}) error {
 	if value == nil {
 		*j = make(JSON)
 		return nil
 	}
-	bytes, ok := value.([]byte)
-	if !ok {
+	var bytes []byte
+	switch v := value.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return nil
+	}
+	if len(bytes) == 0 {
+		*j = make(JSON)
 		return nil
 	}
 	return json.Unmarshal(bytes, j)
@@ -44,13 +54,23 @@ func (s StringArray) Value() (driver.Value, error) {
 }
 
 // Scan 实现 sql.Scanner 接口
+// 兼容两种驱动返回: PostgreSQL/MySQL 返回 []byte, SQLite 返回 string
 func (s *StringArray) Scan(value interface{}) error {
 	if value == nil {
 		*s = StringArray{}
 		return nil
 	}
-	bytes, ok := value.([]byte)
-	if !ok {
+	var bytes []byte
+	switch v := value.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return nil
+	}
+	if len(bytes) == 0 {
+		*s = StringArray{}
 		return nil
 	}
 	return json.Unmarshal(bytes, s)
@@ -68,13 +88,23 @@ func (u UintArray) Value() (driver.Value, error) {
 }
 
 // Scan 实现 sql.Scanner 接口
+// 兼容两种驱动返回: PostgreSQL/MySQL 返回 []byte, SQLite 返回 string
 func (u *UintArray) Scan(value interface{}) error {
 	if value == nil {
 		*u = UintArray{}
 		return nil
 	}
-	bytes, ok := value.([]byte)
-	if !ok {
+	var bytes []byte
+	switch v := value.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
+		return nil
+	}
+	if len(bytes) == 0 {
+		*u = UintArray{}
 		return nil
 	}
 	return json.Unmarshal(bytes, u)

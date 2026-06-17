@@ -24,13 +24,19 @@ func (w WholesalePriceTiers) Value() (driver.Value, error) {
 }
 
 // Scan 实现 sql.Scanner 接口。
+// 兼容两种驱动返回: PostgreSQL/MySQL 返回 []byte, SQLite 返回 string
 func (w *WholesalePriceTiers) Scan(value interface{}) error {
 	if value == nil {
 		*w = WholesalePriceTiers{}
 		return nil
 	}
-	bytes, ok := value.([]byte)
-	if !ok {
+	var bytes []byte
+	switch v := value.(type) {
+	case []byte:
+		bytes = v
+	case string:
+		bytes = []byte(v)
+	default:
 		*w = WholesalePriceTiers{}
 		return nil
 	}
