@@ -1,0 +1,8 @@
+[Unit]
+Description=Back up Stargate PostgreSQL, shop database, and deployment configuration
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/stargate/deploy/scripts/backup-stargate.sh

@@ -1,0 +1,48 @@
+stargate.tiancexai.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18081
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+}
+
+stargate-shop.tiancexai.com {
+	encode zstd gzip
+	@backend path /api/* /uploads/* /health
+	handle @backend {
+		reverse_proxy 127.0.0.1:18082
+	}
+	handle {
+		root * /var/www/stargate/user
+		try_files {path} /index.html
+		file_server
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+}
+
+stargate-admin.tiancexai.com {
+	encode zstd gzip
+	@backend path /api/* /uploads/* /health
+	handle @backend {
+		reverse_proxy 127.0.0.1:18082
+	}
+	handle {
+		root * /var/www/stargate/admin
+		try_files {path} /index.html
+		file_server
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+}

@@ -93,12 +93,14 @@ else
         sed -i '' "s/DUJIAO_USER_JWT_SECRET_PLACEHOLDER/${DUJIAO_USER_JWT_SECRET:-default-key}/" dujiao-config.yml
         sed -i '' "s/DUJIAO_ADMIN_USERNAME_PLACEHOLDER/${DUJIAO_ADMIN_USERNAME:-admin}/" dujiao-config.yml
         sed -i '' "s/DUJIAO_ADMIN_PASSWORD_PLACEHOLDER/${DUJIAO_ADMIN_PASSWORD:-}/" dujiao-config.yml
+        sed -i '' "s/REDIS_PASSWORD_PLACEHOLDER/${REDIS_PASSWORD:-}/g" dujiao-config.yml
     else
         sed -i "s/DUJIAO_SECRET_KEY_PLACEHOLDER/${DUJIAO_SECRET_KEY:-default-key}/" dujiao-config.yml
         sed -i "s/DUJIAO_JWT_SECRET_PLACEHOLDER/${DUJIAO_JWT_SECRET:-default-key}/" dujiao-config.yml
         sed -i "s/DUJIAO_USER_JWT_SECRET_PLACEHOLDER/${DUJIAO_USER_JWT_SECRET:-default-key}/" dujiao-config.yml
         sed -i "s/DUJIAO_ADMIN_USERNAME_PLACEHOLDER/${DUJIAO_ADMIN_USERNAME:-admin}/" dujiao-config.yml
         sed -i "s/DUJIAO_ADMIN_PASSWORD_PLACEHOLDER/${DUJIAO_ADMIN_PASSWORD:-}/" dujiao-config.yml
+        sed -i "s/REDIS_PASSWORD_PLACEHOLDER/${REDIS_PASSWORD:-}/g" dujiao-config.yml
     fi
     echo -e "  ${GREEN}已生成 dujiao-config.yml${NC}"
 fi
