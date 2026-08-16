@@ -29,10 +29,12 @@ Internet
 
 - Linux 服务器（Ubuntu 22.04+ / Debian 12+）
 - Docker 20.10+ + Docker Compose v2+
-- 至少 2 个域名（API + 商店），指向服务器 IP
+- 3 个域名（API、商店、管理后台），指向服务器 IP
 - 4C8G 内存起步，推荐 8C16G
 
 ## 快速开始
+
+当前公网模板使用 `docker-compose.public.yml` 与 `stargate.public.caddy`。迁移、备份和上线闸门见 `../docs/production-migration.md`。
 
 ```bash
 # 1. 克隆仓库

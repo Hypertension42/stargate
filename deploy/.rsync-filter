@@ -1,0 +1,6 @@
+protect .env
+protect dujiao-config.yml
+protect ssl/
+exclude .env
+exclude dujiao-config.yml
+exclude ssl/

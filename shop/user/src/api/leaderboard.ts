@@ -1,4 +1,4 @@
-import { api } from './client'
+import { api, type ApiResponse } from './client'
 
 export interface LeaderboardEntry {
     user_id: number
@@ -19,5 +19,5 @@ export interface DailyLeaderboard {
 
 export const leaderboardAPI = {
     daily: (date?: string) =>
-        api.get<DailyLeaderboard>('/public/leaderboard', { params: date ? { date } : undefined }),
+        api.get('/public/leaderboard', { params: date ? { date } : undefined }) as Promise<{ data: ApiResponse<DailyLeaderboard> }>,
 }
